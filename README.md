@@ -1,3 +1,5 @@
+[![Spark](https://spark.entire.vc/badges/andrewboldi-tmux-restore/spark.svg?style=flat&theme=orange&metric=none)](https://spark.entire.vc/tools/andrewboldi-tmux-restore?utm_source=github&utm_medium=readme&utm_campaign=badge&utm_content=flat-orange-none)
+
 <p align="center">
   <img src="assets/logo.svg" alt="" width="132">
 </p>
