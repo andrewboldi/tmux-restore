@@ -292,6 +292,62 @@ pane 0 100 "ai-memory status"
 run
 check "ai-memory: not 'run' isn't the TUI"       "TMUX_RESTORE=1 print -rz -- 'ai-memory status'" "${GOT[0]}"
 
+# --- Rovo CLI --------------------------------------------------------------------------------
+reset
+R="$D/rovo/.rovo/sessions"
+id=185ccf63-aaeb-40c8-bc75-660676795976
+rovo_file() { # ID WORKSPACE MTIME
+	mkdir -p "$R/$1"
+	printf '{"workspace_path":"%s"}\n' "$2" > "$R/$1/metadata.json"
+	setmtime "$R/$1/session_context.json" "$3"
+}
+rovo_file "$id" "/w/with spaces" 1700000060
+rovo_file "285ccf63-aaeb-40c8-bc75-660676795976" "/w/with spaces" 1700000040
+rovo_file "385ccf63-aaeb-40c8-bc75-660676795976" "/w/b" 1700000060
+rovo_file "485ccf63-aaeb-40c8-bc75-660676795976" "/w/b" 1700000070
+rovo_file "not-a-uuid" "/w/c" 1700000060
+mkproc 100 1 "/w/with spaces" 10 /usr/bin/zsh
+mkproc 101 100 "/w/with spaces" 5000 /opt/rovo/current/atlassian_cli_rovodev run --model auto
+mkproc 200 1 /w/b 5000 rovo
+mkproc 300 1 /w/c 5000 rovo run
+mkproc 400 1 /w/d 5000 rovo --restore
+mkproc 500 1 "/w/with spaces" 5000 rovo auth login
+mkproc 600 1 "/w/with spaces" 5000 rovo run "initial prompt"
+pane 0 100 "rovo run --model auto"; pane 1 200 "rovo"; pane 2 300 "rovo run"
+pane 3 400 "rovo --restore"; pane 4 500 "rovo auth login"; pane 5 600 "rovo run initial prompt"
+HOME="$D/rovo" run
+check "rovo: bundled CLI, recent matching session" "TMUX_RESTORE=1 rovo run --restore $id --model auto" "${GOT[0]}"
+check "rovo: ambiguous sessions"                  "TMUX_RESTORE=1 print -rz -- 'rovo'" "${GOT[1]}"
+check "rovo: invalid id"                          "TMUX_RESTORE=1 print -rz -- 'rovo run'" "${GOT[2]}"
+check "rovo: no matching workspace"               "TMUX_RESTORE=1 print -rz -- 'rovo --restore'" "${GOT[3]}"
+check "rovo: non-chat command"                    "TMUX_RESTORE=1 print -rz -- 'rovo auth login'" "${GOT[4]}"
+check "rovo: non-interactive prompt"              "TMUX_RESTORE=1 print -rz -- 'rovo run initial prompt'" "${GOT[5]}"
+
+reset
+mkproc 100 1 "/w/with spaces" 5000 rovo --restore 285ccf63-aaeb-40c8-bc75-660676795976
+pane 0 100 "rovo --restore 285ccf63-aaeb-40c8-bc75-660676795976"
+HOME="$D/rovo" run
+check "rovo: replace old restore flag"            "TMUX_RESTORE=1 rovo --restore $id" "${GOT[0]}"
+mkproc 200 1 "/w/with spaces" 5200 rovo
+pane 1 200 "rovo"
+HOME="$D/rovo" run
+check "rovo: two panes in one workspace"          "TMUX_RESTORE=1 print -rz -- 'rovo'" "${GOT[1]}"
+
+reset
+cfg=$(printf '{"sessions":{"persistenceDir":"%s"}}' "$R")
+mkproc 100 1 "/w/with spaces" 5000 /usr/local/bin/rovo run --config-override "$cfg"
+mkproc 200 1 "/w/b" 5000 rovo run --config-override '{}'
+pane 0 100 "rovo run --config-override $cfg"; pane 1 200 "rovo run --config-override {}"
+HOME="$D/empty" run
+check "rovo: custom session directory"            "TMUX_RESTORE=1 rovo run --restore $id --config-override $(printf %q "$cfg")" "${GOT[0]}"
+
+reset
+cfg=$(printf '{"sessions":{"persistenceDir":"%s","autoRestore":true}}' "$R")
+mkproc 100 1 "/w/with spaces" 5000 rovo run --config-override "$cfg"
+pane 0 100 "rovo run --config-override $cfg"
+HOME="$D/rovo" run
+check "rovo: unsupported configuration"           "TMUX_RESTORE=1 print -rz -- 'rovo run --config-override $cfg'" "${GOT[0]}"
+
 # --- Python virtual environments (scripts/shell-hook.sh records each pane's) -----------------
 # venv WINDOW PATH: the pane in WINDOW has the venv at PATH active
 venv() { PANES[$1]+=$'\t'"$2"; }

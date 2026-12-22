@@ -10,16 +10,17 @@ started with. The initial prompt is never sent again.
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | The newest session of the pane's project that started after the agent did and that you typed in. | `gemini --resume <id> <flags>` | 0.66.0 |
 | [opencode](https://opencode.ai) | The newest session in the agent's directory updated after it started. | `opencode -s <id> <flags>`, or `opencode mini -s <id> <flags>` | 1.18.32, 2.2.6 |
 | [pi](https://github.com/badlogic/pi-mono) | The newest session file in the agent's directory written after it started. | `pi --session <file>` | 0.55.0 |
+| [Rovo CLI](https://community.atlassian.com/forums/discussion/3315222/introducing-rovo-cli-beta) | One conversation in the pane's workspace updated since the process started. | `rovo run --restore <id> <flags>` or `rovo --restore <id> <flags>` | 202612.18.1 (macOS) |
 | [ai-memory](https://github.com/akitaonrails/ai-memory) | The harness child it launches (`ai-memory run opencode`, `... claude`, ...); delegates to that harness's adapter. | `ai-memory run <harness> <same resume command>` | 3.4.3, with opencode and Claude Code |
 
 **Wrappers.** A pane running `ai-memory run <harness>` is recognized: the adapter finds the harness
 child and wraps its resume command in `ai-memory run <harness> ...`, so ai-memory's hooks and MCP
 stay in the loop.
 
-"Verified" means a real round trip on a throwaway tmux server on Linux: the agent ran in a pane
-with a conversation, tmux saved, the server was killed and restored, and the same conversation
-reopened. On macOS, the same lookups run through `ps` and `lsof`, and CI checks them against real
-processes.
+"Verified" means a real round trip on a throwaway tmux server, on Linux unless noted. The agent
+ran in a pane with a conversation, tmux saved, the server was killed and restored, and the same
+conversation reopened. On macOS, the same lookups run through `ps` and `lsof`, and CI checks
+them against real processes.
 
 **Nothing typed yet.** A session you haven't typed in yet comes back fresh: Claude Code with the
 same session id, Codex and Gemini CLI as a new session. opencode and pi come back with `-c`, their
@@ -30,6 +31,12 @@ process has which conversation open, so tmux-restore tells them apart by directo
 time. When two panes run the same one of these in the same directory, it can't, so both come
 back as commands typed on the prompt (see [caveats](caveats.md)). Claude Code and Codex are
 always exact.
+
+**Rovo CLI.** The adapter checks `workspace_path` in `~/.rovo/sessions/<id>/metadata.json`
+and the modification time of `session_context.json`. A directory set with
+`--config-override '{"sessions":{"persistenceDir":"/absolute/path"}}'` also works. With no
+unique match, another Rovo pane in the same workspace, a one-shot prompt or an unsupported
+option, the adapter leaves the command to the normal shell fallback.
 
 **Flags.** Flags that pick a conversation (`--continue`, `--resume`, `-s`, ...) are replaced.
 pi hides its command line, so its flags can't be kept.

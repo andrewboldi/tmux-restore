@@ -23,7 +23,7 @@
 
 Ever rebooted and lost a dozen tmux windows, along with the agent conversations running in them?
 tmux-restore saves everything every minute and right before shutdown, and puts it back when tmux
-starts. Panes running Claude Code, Codex, Gemini CLI, opencode or pi reopen the exact
+starts. Panes running Claude Code, Codex, Gemini CLI, opencode, pi or Rovo CLI reopen the exact
 conversation they were in.
 
 <p align="center">
